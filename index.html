@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Via Social Post Generator v3</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    /* ===== Reset ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: #08080c;
+      color: #d0d0d0;
+      min-height: 100vh;
+      padding-right: 120px;
+    }
+
+    /* ===== App Layout ===== */
+    .app { max-width: 1320px; margin: 0 auto; padding: 28px 24px; }
+
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 28px;
+    }
+    .header h1 { font-family: 'Onest', sans-serif; font-size: 22px; font-weight: 700; color: #fff; }
+    .header h1 span { color: #00a8e2; }
+    .header-sub { font-size: 12px; color: #555; margin-top: 2px; }
+    .version {
+      background: rgba(0,168,226,0.1); color: #00a8e2;
+      padding: 5px 12px; border-radius: 16px; font-size: 11px; font-weight: 600;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    /* ===== Controls ===== */
+    .controls {
+      background: #111116;
+      border-radius: 14px;
+      border: 1px solid #1c1c26;
+      overflow: hidden;
+    }
+    .ctrl-section {
+      padding: 18px 20px;
+      border-bottom: 1px solid #1c1c26;
+    }
+    .ctrl-section:last-child { border-bottom: none; }
+    .ctrl-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1px; color: #666; margin-bottom: 10px;
+    }
+
+    /* Platform Picker */
+    .platform-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .platform-btn {
+      background: #1a1a22; border: 2px solid transparent; border-radius: 8px;
+      padding: 10px 6px; color: #888; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; text-align: center; position: relative;
+    }
+    .platform-btn:hover { color: #bbb; border-color: #333; }
+    .platform-btn.on { color: #00a8e2; border-color: #00a8e2; background: rgba(0,168,226,0.08); }
+    .platform-btn .plat-icon { font-size: 16px; display: block; margin-bottom: 3px; }
+    .platform-btn .plat-size { font-size: 9px; color: #555; margin-top: 2px; display: block; }
+    .platform-btn .plat-check {
+      display: none; position: absolute; top: 4px; right: 4px;
+      width: 14px; height: 14px; background: #00a8e2; border-radius: 50%;
+      font-size: 9px; color: #fff; line-height: 14px; text-align: center;
+    }
+    .platform-btn .plat-check.show { display: block; }
+
+    /* Brand Picker */
+    .brand-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .brand-btn {
+      background: #1a1a22; border: 2px solid transparent; border-radius: 8px;
+      padding: 8px 6px; color: #888; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; text-align: center;
+    }
+    .brand-btn:hover { color: #bbb; border-color: #333; }
+    .brand-btn.on { color: var(--brand-primary); border-color: var(--brand-primary); background: color-mix(in srgb, var(--brand-primary) 8%, #1a1a22); }
+
+    /* Template Picker */
+    .tmpl-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .tmpl-btn {
+      background: #1a1a22; border: 2px solid transparent; border-radius: 8px;
+      padding: 10px 6px; color: #888; font-size: 11px; font-weight: 500;
+      cursor: pointer; transition: all 0.15s; text-align: center; line-height: 1.3;
+    }
+    .tmpl-btn:hover { border-color: #333; }
+    .tmpl-btn.on { border-color: var(--brand-primary); color: #fff; }
+    .tmpl-icon { font-size: 18px; display: block; margin-bottom: 2px; }
+
+    /* Graphic Elements */
+    .gfx-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    }
+    .gfx-btn {
+      background: #1a1a22; border: 1.5px solid #2a2a35; border-radius: 8px;
+      padding: 10px 0; text-align: center; cursor: pointer; transition: all 0.15s;
+      color: #888; font-size: 10px; font-family: 'Inter', sans-serif;
+    }
+    .gfx-btn:hover { border-color: #444; color: #bbb; }
+    .gfx-btn.on { border-color: var(--brand-primary); color: #fff; background: rgba(0,168,226,0.08); }
+    .gfx-btn .gfx-icon { font-size: 20px; display: block; margin-bottom: 3px; line-height: 1; }
+    .gfx-weight {
+      display: flex; align-items: center; gap: 8px; margin-top: 6px;
+    }
+    .gfx-weight label { font-size: 10px; color: #888; white-space: nowrap; }
+    .gfx-weight input[type=range] { flex: 1; accent-color: var(--brand-primary); height: 3px; }
+    .gfx-weight .gfx-val { font-size: 10px; color: #aaa; width: 28px; text-align: right; }
+
+    /* Background Mode */
+    .bg-tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+      background: #0e0e14; border-radius: 8px; padding: 3px;
+    }
+    .bg-tab {
+      background: transparent; border: none; border-radius: 6px;
+      padding: 7px 8px; color: #666; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .bg-tab:hover { color: #aaa; }
+    .bg-tab.on { background: #1e1e28; color: #fff; }
+
+    .bg-panel { display: none; margin-top: 12px; }
+    .bg-panel.show { display: block; }
+
+    /* Upload Area */
+    .upload-zone {
+      border: 2px dashed #2a2a35; border-radius: 10px;
+      padding: 28px 16px; text-align: center; color: #555;
+      font-size: 12px; cursor: pointer; transition: all 0.2s;
+    }
+    .upload-zone:hover, .upload-zone.dragover { border-color: #00a8e2; color: #00a8e2; }
+    .upload-zone .icon { font-size: 28px; margin-bottom: 6px; display: block; }
+    .upload-zone input { display: none; }
+    .upload-preview {
+      display: none; position: relative; border-radius: 8px; overflow: hidden;
+    }
+    .upload-preview img {
+      width: 100%; height: 120px; object-fit: cover; border-radius: 8px;
+    }
+    .upload-remove {
+      position: absolute; top: 6px; right: 6px;
+      background: rgba(0,0,0,0.6); border: none; color: #fff;
+      width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+      font-size: 14px; display: flex; align-items: center; justify-content: center;
+    }
+
+    /* AI Generate */
+    .ai-row { display: flex; gap: 6px; }
+    .ai-prompt {
+      flex: 1; background: #1a1a22; border: 1px solid #2a2a35; border-radius: 8px;
+      padding: 9px 10px; color: #fff; font-family: 'Inter', sans-serif;
+      font-size: 12px;
+    }
+    .ai-prompt:focus { outline: none; border-color: #00a8e2; }
+    .ai-prompt::placeholder { color: #444; }
+    .ai-gen-btn {
+      background: linear-gradient(135deg, #6B4FBB, #00a8e2);
+      border: none; border-radius: 8px; padding: 0 16px;
+      color: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
+      white-space: nowrap; transition: opacity 0.2s;
+    }
+    .ai-gen-btn:hover { opacity: 0.85; }
+    .ai-gen-btn:disabled { opacity: 0.5; cursor: wait; }
+    .ai-hint {
+      font-size: 10px; color: #444; margin-top: 6px; line-height: 1.4;
+    }
+
+    /* Overlay Slider */
+    .overlay-ctrl { margin-top: 12px; }
+    .overlay-ctrl label { font-size: 11px; color: #888; }
+    .overlay-slider {
+      width: 100%; margin-top: 4px; accent-color: var(--brand-primary);
+    }
+
+    /* Layout Sliders */
+    .layout-row {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+    }
+    .layout-row:last-child { margin-bottom: 0; }
+    .layout-row label { font-size: 11px; color: #888; white-space: nowrap; min-width: 80px; }
+    .layout-row input[type=range] { flex: 1; accent-color: var(--brand-primary); height: 3px; }
+    .layout-row .layout-val { font-size: 10px; color: #aaa; width: 40px; text-align: right; }
+
+    /* Text Inputs */
+    .text-input {
+      width: 100%; background: #1a1a22; border: 1px solid #2a2a35; border-radius: 8px;
+      padding: 9px 11px; color: #fff; font-family: 'Inter', sans-serif;
+      font-size: 13px; resize: vertical; transition: border-color 0.15s;
+    }
+    .text-input:focus { outline: none; border-color: #00a8e2; }
+    .text-input::placeholder { color: #444; }
+    textarea.text-input { min-height: 50px; }
+
+    /* Suggest */
+    .suggest-btn {
+      width: 100%; background: rgba(0,168,226,0.06); border: 1px solid rgba(0,168,226,0.15);
+      border-radius: 8px; padding: 8px; color: #00a8e2;
+      font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.15s;
+    }
+    .suggest-btn:hover { background: rgba(0,168,226,0.1); }
+    .suggestions { display: none; flex-direction: column; gap: 4px; margin-top: 8px; }
+    .suggestions.show { display: flex; }
+    .sug-item {
+      background: #1a1a22; border: 1px solid #2a2a35; border-radius: 6px;
+      padding: 7px 9px; color: #bbb; font-size: 11px; cursor: pointer; transition: all 0.1s;
+    }
+    .sug-item:hover { border-color: #00a8e2; color: #fff; }
+    .sug-item strong { color: #eee; }
+
+    /* Action buttons */
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .save-btn {
+      background: #00a8e2; border: none; border-radius: 10px;
+      padding: 13px; color: #fff; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .save-btn:hover { background: #0095cb; transform: translateY(-1px); }
+    .save-btn:active { transform: translateY(0); }
+    .save-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .dl-btn {
+      background: #1a1a22; border: 2px solid #2a2a35; border-radius: 10px;
+      padding: 13px; color: #ccc; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .dl-btn:hover { border-color: #444; color: #fff; transform: translateY(-1px); }
+    .dl-btn:active { transform: translateY(0); }
+
+    /* ===== Preview ===== */
+    .preview-area {
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      position: sticky; top: 28px;
+    }
+    .preview-label { font-size: 11px; color: #444; }
+    .preview-frame {
+      border-radius: 12px;
+      overflow: hidden; box-shadow: 0 16px 50px rgba(0,0,0,0.5);
+    }
+
+    .canvas {
+      position: relative; overflow: hidden;
+      font-family: 'Onest', 'Inter', sans-serif;
+    }
+
+    /* Background image layer */
+    .canvas .bg-img {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background-size: cover; background-position: center;
+    }
+    .canvas .bg-overlay {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    }
+
+    /* ===== Right Tray ===== */
+    .tray {
+      position: fixed; top: 0; right: 0; bottom: 0;
+      width: 110px; background: #0d0d12;
+      border-left: 1px solid #1c1c26;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 16px 10px; gap: 12px;
+      z-index: 100;
+      overflow-y: auto;
+    }
+    .tray-empty {
+      color: #444; font-size: 11px; text-align: center;
+      padding: 12px 0; line-height: 1.4;
+    }
+    .tray-item {
+      flex-shrink: 0; display: flex; flex-direction: column; align-items: center;
+      gap: 4px; cursor: pointer; position: relative;
+      transition: transform 0.15s;
+    }
+    .tray-item:hover { transform: translateX(-2px); }
+    .tray-thumb {
+      border-radius: 6px; border: 2px solid #2a2a35;
+      object-fit: cover; background: #1a1a22;
+      transition: border-color 0.15s;
+    }
+    .tray-item.active .tray-thumb { border-color: #00a8e2; }
+    .tray-item-label {
+      font-size: 9px; color: #888; text-align: center; max-width: 80px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .tray-delete {
+      position: absolute; top: -4px; right: -4px;
+      width: 18px; height: 18px; background: #e53e3e; border: 2px solid #0d0d12;
+      border-radius: 50%; color: #fff; font-size: 10px; line-height: 14px;
+      text-align: center; cursor: pointer; display: none;
+    }
+    .tray-item:hover .tray-delete { display: block; }
+    .tray-review-btn {
+      flex-shrink: 0; background: rgba(0,168,226,0.1); border: 1px solid rgba(0,168,226,0.2);
+      border-radius: 8px; padding: 8px 10px; color: #00a8e2;
+      font-size: 10px; font-weight: 700; cursor: pointer;
+      white-space: nowrap; transition: background 0.15s;
+      width: 100%; text-align: center;
+    }
+    .tray-review-btn:hover { background: rgba(0,168,226,0.18); }
+
+    /* ===== Review Modal ===== */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      z-index: 200; overflow-y: auto; padding: 40px 20px;
+    }
+    .modal-backdrop.show { display: flex; justify-content: center; align-items: flex-start; }
+    .modal {
+      background: #111116; border-radius: 16px; border: 1px solid #1c1c26;
+      width: 100%; max-width: 960px; padding: 32px;
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 24px;
+    }
+    .modal-title { font-family: 'Onest', sans-serif; font-size: 20px; font-weight: 700; color: #fff; }
+    .modal-close {
+      background: #1a1a22; border: 1px solid #2a2a35; border-radius: 8px;
+      width: 36px; height: 36px; color: #888; font-size: 18px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .modal-close:hover { color: #fff; border-color: #444; }
+    .modal-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 20px; margin-bottom: 28px;
+    }
+    .modal-card {
+      background: #1a1a22; border-radius: 12px; border: 1px solid #2a2a35;
+      overflow: hidden;
+    }
+    .modal-card-img {
+      width: 100%; aspect-ratio: auto; display: block;
+    }
+    .modal-card-info {
+      padding: 12px 14px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-card-label { font-size: 11px; color: #ccc; font-weight: 600; }
+    .modal-card-dim { font-size: 10px; color: #555; }
+    .modal-card-actions { display: flex; gap: 6px; }
+    .modal-card-btn {
+      background: #111116; border: 1px solid #2a2a35; border-radius: 6px;
+      padding: 5px 10px; color: #888; font-size: 10px; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .modal-card-btn:hover { color: #fff; border-color: #444; }
+    .modal-card-btn.danger:hover { color: #e53e3e; border-color: #e53e3e; }
+    .modal-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      border-top: 1px solid #1c1c26; padding-top: 20px;
+    }
+    .modal-zip-btn {
+      background: #00a8e2; border: none; border-radius: 10px;
+      padding: 12px 28px; color: #fff; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .modal-zip-btn:hover { background: #0095cb; }
+    .modal-zip-btn:disabled { opacity: 0.5; cursor: wait; }
+    .modal-status { font-size: 12px; color: #666; }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 980px) {
+      body { padding-right: 0; padding-bottom: 110px; }
+      .workspace { grid-template-columns: 1fr; }
+      .preview-area { position: static; }
+      .preview-frame { max-width: 100%; }
+      .tray {
+        top: auto; right: 0; bottom: 0; left: 0;
+        width: auto; height: 110px;
+        flex-direction: row; align-items: center;
+        border-left: none; border-top: 1px solid #1c1c26;
+        padding: 0 16px; overflow-x: auto; overflow-y: hidden;
+      }
+      .tray-item:hover { transform: translateY(-2px); }
+      .tray-review-btn { width: auto; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div>
+      <h1><span>Via</span> Social Post Generator</h1>
+      <div class="header-sub" id="header-sub">Instagram Post &middot; 1080&times;1080</div>
+    </div>
+    <div class="version">v3</div>
+  </div>
+
+  <div class="workspace">
+    <!-- ===== LEFT: Controls ===== -->
+    <div class="controls">
+
+      <!-- Platform -->
+      <div class="ctrl-section">
+        <div class="ctrl-label">Platform</div>
+        <div class="platform-grid" id="platform-grid"></div>
+      </div>
+
+      <!-- Brand -->
+      <div class="ctrl-section">
+        <div class="ctrl-label">Brand</div>
+        <div class="brand-row">
+          <button class="brand-btn on" data-brand="via" onclick="pickBrand('via')">Via</button>
+          <button class="brand-btn" data-brand="cm" onclick="pickBrand('cm')">Citymapper</button>
+          <button class="brand-btn" data-brand="remix" onclick="pickBrand('remix')">Remix</button>
+        </div>
+      </div>
+
+      <!-- Graphic Elements -->
+      <div class="ctrl-section">
+        <div class="ctrl-label">Graphic Elements</div>
+        <div class="gfx-grid">
+          <div class="gfx-btn" id="gfx-frame" onclick="toggleGfx('frame')">
+            <span class="gfx-icon">&#9634;</span>Frame
+          </div>
+          <div class="gfx-btn" id="gfx-stripe" onclick="toggleGfx('stripe')">
+            <span class="gfx-icon">&#9612;</span>Stripe
+          </div>
+        </div>
+        <div class="gfx-weight">
+          <label>Opacity</label>
+          <input type="range" id="gfx-opacity" min="10" max="100" value="100" oninput="updateGfxOpacity()">
+          <span class="gfx-val" id="gfx-opacity-val">100%</span>
+        </div>
+      </div>
+
+      <!-- Template -->
+      <div class="ctrl-section">
+        <div class="ctrl-label">Template</div>
+        <div class="tmpl-row">
+          <button class="tmpl-btn on" data-tmpl="bold" onclick="pickTemplate('bold')">
+            <span class="tmpl-icon">&#9632;</span>Bold
+          </button>
+          <button class="tmpl-btn" data-tmpl="editorial" onclick="pickTemplate('editorial')">
+            <span class="tmpl-icon">&#9881;</span>Editorial
+          </button>
+          <button class="tmpl-btn" data-tmpl="card" onclick="pickTemplate('card')">
+            <span class="tmpl-icon">&#9645;</span>Card
+          </button>
+        </div>
+      </div>
+
+      <!-- Layout -->
+      <div class="ctrl-section">
+        <div class="ctrl-label">Layout</div>
+        <div class="layout-row">
+          <label>Text Scale</label>
+          <input type="range" id="slider-text-scale" min="70" max="130" value="100" oninput="updateSlider('textScale')">
+          <span class="layout-val" id="val-text-scale">100%</span>
+        </div>
+        <div class="layout-row">
+          <label>Content Pos</label>
+          <input type="range" id="slider-content-pos" min="0" max="100" value="100" oninput="updateSlider('contentPos')">
+          <span class="layout-val" id="val-content-pos">Bottom</span>
+        </div>
+        <div class="layout-row">
+          <label>Padding</label>
+          <input type="range" id="slider-padding" min="50" max="150" value="100" oninput="updateSlider('padding')">
+          <span class="layout-val" id="val-padding">Normal</span>
+        </div>
+      </div>
+
+      <!-- Background -->
+      <div class="ctrl-section">
+        <div class="ctrl-label">Background</div>
+        <div class="bg-tabs">
+          <button class="bg-tab on" data-bg="gradient" onclick="pickBgMode('gradient')">Gradient</button>
+          <button class="bg-tab" data-bg="upload" onclick="pickBgMode('upload')">Upload</button>
+          <button class="bg-tab" data-bg="ai" onclick="pickBgMode('ai')">AI Generate</button>
+        </div>
+
+        <div class="bg-panel show" id="bg-gradient">
+          <div style="font-size:11px;color:#555;padding:4px 0;">Uses brand gradient colors automatically.</div>
+        </div>
+
+        <div class="bg-panel" id="bg-upload">
+          <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+            <span class="icon">&#128247;</span>
+            Click or drag image here
+            <input type="file" id="file-input" accept="image/*" onchange="handleUpload(event)">
+          </div>
+          <div class="upload-preview" id="upload-preview">
+            <img id="upload-thumb" src="" alt="uploaded">
+            <button class="upload-remove" onclick="removeUpload()">&times;</button>
+          </div>
+        </div>
+
+        <div class="bg-panel" id="bg-ai">
+          <div class="ai-row">
+            <input type="text" class="ai-prompt" id="ai-prompt"
+                   placeholder="e.g. modern city transit, blue tones">
+            <button class="ai-gen-btn" id="ai-gen-btn" onclick="generateAI()">Generate</button>
+          </div>
+          <div class="ai-hint">Free &middot; FLUX model via Pollinations &middot; no API key needed</div>
+        </div>
+
+        <div class="overlay-ctrl" id="overlay-ctrl" style="display:none;">
+          <label>Darken overlay: <strong id="overlay-val">40%</strong></label>
+          <input type="range" class="overlay-slider" id="overlay-slider"
+                 min="0" max="80" value="40" oninput="updateOverlay()">
+        </div>
+      </div>
+
+      <!-- Text -->
+      <div class="ctrl-section">
+        <div class="ctrl-label">Headline</div>
+        <input type="text" class="text-input" id="inp-headline"
+               value="Your ride is getting smarter" oninput="render()">
+      </div>
+      <div class="ctrl-section">
+        <div class="ctrl-label">Body</div>
+        <textarea class="text-input" id="inp-body" rows="2"
+                  oninput="render()">Autonomous vehicles are joining the Via network. Same app. Same price. A whole new ride.</textarea>
+      </div>
+      <div class="ctrl-section">
+        <div class="ctrl-label">CTA</div>
+        <input type="text" class="text-input" id="inp-cta"
+               value="Learn More" oninput="render()">
+      </div>
+
+      <!-- Suggest -->
+      <div class="ctrl-section">
+        <button class="suggest-btn" onclick="suggest()">&#10024; Suggest Copy</button>
+        <div class="suggestions" id="suggestions"></div>
+      </div>
+
+      <!-- Actions -->
+      <div class="ctrl-section">
+        <div class="action-row">
+          <button class="save-btn" id="save-btn" onclick="saveToTray()">&#128190; Save to Tray</button>
+          <button class="dl-btn" id="dl-btn" onclick="downloadSingle()">&#11015; Download</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== RIGHT: Preview ===== -->
+    <div class="preview-area">
+      <div class="preview-label" id="preview-label">Live Preview</div>
+      <div class="preview-frame" id="preview-frame">
+        <div id="canvas" class="canvas"></div>
+      </div>
+      <div class="preview-label" id="preview-dim">Instagram Post &middot; 1080&times;1080</div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Tray -->
+<div class="tray" id="tray">
+  <div class="tray-empty" id="tray-empty">Save designs to build your collection</div>
+</div>
+
+<!-- Review Modal -->
+<div class="modal-backdrop" id="review-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Review All Designs</div>
+      <button class="modal-close" onclick="closeReview()">&times;</button>
+    </div>
+    <div class="modal-grid" id="modal-grid"></div>
+    <div class="modal-footer">
+      <div class="modal-status" id="modal-status"></div>
+      <button class="modal-zip-btn" id="modal-zip-btn" onclick="downloadAllZip()">&#128230; Download All as ZIP</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==============================
+   PLATFORMS
+   ============================== */
+const PLATFORMS = {
+  ig_post:    { key: 'ig_post',    label: 'Instagram Post',  icon: '&#9632;',  w: 1080, h: 1080 },
+  ig_story:   { key: 'ig_story',   label: 'Instagram Story', icon: '&#9646;',  w: 1080, h: 1920 },
+  linkedin:   { key: 'linkedin',   label: 'LinkedIn Post',   icon: '&#128279;', w: 1200, h: 627  },
+  facebook:   { key: 'facebook',   label: 'Facebook Post',   icon: '&#102;',   w: 1200, h: 630  },
+  twitter:    { key: 'twitter',    label: 'Twitter/X Post',  icon: '&#120143;', w: 1200, h: 675  },
+  pinterest:  { key: 'pinterest',  label: 'Pinterest Pin',   icon: '&#9875;',  w: 1000, h: 1500 },
+};
+
+/* ==============================
+   BRANDS
+   ============================== */
+const BRANDS = {
+  via: {
+    key: 'via', name: 'via', display: 'Via',
+    primary: '#00a8e2', dark: '#0054A4', light: '#EDF6FF',
+    suggestions: [
+      { h: 'Your ride is getting smarter', b: 'Autonomous vehicles are joining the Via network. Same app. Same price. A whole new ride.' },
+      { h: 'The future of transit is here', b: 'Via is bringing autonomous vehicles to your city. Safer, greener, and more affordable than ever.' },
+      { h: 'Ride the next generation', b: 'Book your ride in the Via app. Now with autonomous vehicle options in select cities.' },
+      { h: 'Transit, reimagined', b: 'From microtransit to autonomous vehicles \u2014 Via is transforming how cities move people.' },
+    ]
+  },
+  cm: {
+    key: 'cm', name: 'citymapper', display: 'Citymapper',
+    primary: '#37AB2F', dark: '#1a6b15', light: '#E8F5E6',
+    suggestions: [
+      { h: 'Your city, now usable', b: 'Citymapper helps you navigate every route, every mode, in real time.' },
+      { h: 'Get there. Beautifully.', b: 'Real-time transit, cycling, walking, and ride-hailing \u2014 all in one app.' },
+      { h: 'Every route, optimized', b: 'The fastest, cheapest, and most sustainable way across your city.' },
+      { h: 'Move smarter, not harder', b: 'Buses, trains, bikes, scooters, walking. Citymapper does it all.' },
+    ]
+  },
+  remix: {
+    key: 'remix', name: 'remix', display: 'Remix',
+    primary: '#6B4FBB', dark: '#3D2B7A', light: '#F0EBF9',
+    suggestions: [
+      { h: 'Plan better. Move smarter.', b: 'Remix gives transit agencies the tools to design networks that work.' },
+      { h: 'Data-driven transit planning', b: 'Route optimization to equity analysis \u2014 Remix powers the future of public transit.' },
+      { h: 'See your network clearly', b: 'Turn complex transit data into clear, actionable insights for planners.' },
+      { h: 'The platform agencies trust', b: '450+ transit agencies use Remix to plan, analyze, and optimize their networks.' },
+    ]
+  }
+};
+
+/* ==============================
+   STATE
+   ============================== */
+let platform = 'ig_post';
+let brand = 'via';
+let template = 'bold';
+let bgMode = 'gradient';
+let bgImageUrl = null;
+let overlayPct = 40;
+let gfxState = { frame: false, stripe: false, opacity: 100 };
+let textScale = 100;
+let contentPos = 100;   // 0=top, 50=center, 100=bottom
+let padding = 100;      // 50=tight, 100=normal, 150=spacious
+let tray = [];          // array of { id, platform, snapshot, thumbnailDataUrl }
+let editingTrayId = null;
+
+/* ==============================
+   STATE SNAPSHOT
+   ============================== */
+function getCurrentState() {
+  return {
+    platform,
+    brand,
+    template,
+    bgMode,
+    bgImageUrl,
+    overlayPct,
+    gfxState: { ...gfxState },
+    headline: document.getElementById('inp-headline').value,
+    body: document.getElementById('inp-body').value,
+    cta: document.getElementById('inp-cta').value,
+    textScale,
+    contentPos,
+    padding,
+  };
+}
+
+/* ==============================
+   PLATFORM PICKER
+   ============================== */
+function buildPlatformPicker() {
+  const grid = document.getElementById('platform-grid');
+  grid.innerHTML = Object.values(PLATFORMS).map(p => `
+    <button class="platform-btn${p.key === platform ? ' on' : ''}" data-plat="${p.key}" onclick="pickPlatform('${p.key}')">
+      <span class="plat-icon">${p.icon}</span>
+      ${p.label.replace(/ /g, '<br>')}
+      <span class="plat-size">${p.w}&times;${p.h}</span>
+      <span class="plat-check" id="plat-check-${p.key}"></span>
+    </button>
+  `).join('');
+  updatePlatformChecks();
+}
+
+function pickPlatform(key) {
+  platform = key;
+  document.querySelectorAll('.platform-btn').forEach(el => el.classList.toggle('on', el.dataset.plat === key));
+  updateCanvasSize();
+  render();
+}
+
+function updatePlatformChecks() {
+  Object.keys(PLATFORMS).forEach(key => {
+    const el = document.getElementById('plat-check-' + key);
+    if (el) {
+      const inTray = tray.some(t => t.snapshot.platform === key);
+      el.classList.toggle('show', inTray);
+      el.textContent = inTray ? '\u2713' : '';
+    }
+  });
+}
+
+/* ==============================
+   DYNAMIC CANVAS SIZING
+   ============================== */
+function getPreviewScale(w, h) {
+  const maxW = 540, maxH = 680;
+  const scaleW = maxW / w;
+  const scaleH = maxH / h;
+  return Math.min(scaleW, scaleH);
+}
+
+function updateCanvasSize() {
+  const p = PLATFORMS[platform];
+  const scale = getPreviewScale(p.w, p.h);
+  const cv = document.getElementById('canvas');
+  const frame = document.getElementById('preview-frame');
+
+  cv.style.width = p.w + 'px';
+  cv.style.height = p.h + 'px';
+  cv.style.transform = `scale(${scale})`;
+  cv.style.transformOrigin = 'top left';
+
+  frame.style.width = Math.round(p.w * scale) + 'px';
+  frame.style.height = Math.round(p.h * scale) + 'px';
+
+  document.getElementById('preview-dim').textContent = `${p.label} \u00B7 ${p.w}\u00D7${p.h}`;
+  document.getElementById('header-sub').textContent = `${p.label} \u00B7 ${p.w}\u00D7${p.h}`;
+}
+
+/* ==============================
+   TEMPLATE METRICS
+   ============================== */
+function getAspectCategory(w, h) {
+  const ratio = w / h;
+  if (ratio > 1.3) return 'wide';
+  if (ratio < 0.8) return 'tall';
+  return 'square';
+}
+
+function getTemplateMetrics(w, h, tScale, cPos, pad) {
+  const cat = getAspectCategory(w, h);
+  const s = tScale / 100;
+  const padMul = pad / 100;
+
+  // Base metrics scaled to canvas size (relative to 1080 baseline)
+  const baseUnit = Math.min(w, h) / 1080;
+  const basePad = Math.round(64 * baseUnit * padMul);
+
+  let logoSize, headlineSize, bodySize, ctaSize, ctaPadV, ctaPadH, tagSize;
+  let contentBottom, contentAlign, bodyMaxW;
+
+  if (cat === 'square') {
+    logoSize = Math.round(34 * baseUnit * s);
+    headlineSize = Math.round(74 * baseUnit * s);
+    bodySize = Math.round(26 * baseUnit * s);
+    ctaSize = Math.round(22 * baseUnit * s);
+    tagSize = Math.round(15 * baseUnit * s);
+    ctaPadV = Math.round(16 * baseUnit);
+    ctaPadH = Math.round(44 * baseUnit);
+    bodyMaxW = Math.round(850 * baseUnit);
+    contentAlign = 'left';
+  } else if (cat === 'tall') {
+    logoSize = Math.round(36 * baseUnit * s);
+    headlineSize = Math.round(68 * baseUnit * s);
+    bodySize = Math.round(26 * baseUnit * s);
+    ctaSize = Math.round(24 * baseUnit * s);
+    tagSize = Math.round(15 * baseUnit * s);
+    ctaPadV = Math.round(18 * baseUnit);
+    ctaPadH = Math.round(48 * baseUnit);
+    bodyMaxW = Math.round(w * 0.85);
+    contentAlign = 'left';
+  } else {
+    // wide
+    logoSize = Math.round(28 * baseUnit * s);
+    headlineSize = Math.round(48 * baseUnit * s);
+    bodySize = Math.round(20 * baseUnit * s);
+    ctaSize = Math.round(18 * baseUnit * s);
+    tagSize = Math.round(13 * baseUnit * s);
+    ctaPadV = Math.round(12 * baseUnit);
+    ctaPadH = Math.round(32 * baseUnit);
+    bodyMaxW = Math.round(w * 0.7);
+    contentAlign = 'left';
+  }
+
+  // Content vertical position: cPos 0=top, 50=center, 100=bottom
+  // We compute top offset of content block
+  // For "bottom" (default), content sits near bottom
+  // For "top", content sits near top (below logo)
+  const logoTopPad = basePad;
+  const logoBlockH = logoSize + 20;
+  // Estimate content block height (rough)
+  const contentH = headlineSize * 2.5 + bodySize * 3 + ctaPadV * 2 + ctaSize;
+
+  let contentTop;
+  const topMin = logoBlockH + logoTopPad + 20;
+  const bottomMax = h - basePad;
+
+  if (cPos <= 0) {
+    contentTop = topMin;
+  } else if (cPos >= 100) {
+    contentTop = null; // use bottom positioning
+  } else {
+    // Interpolate: 0=topMin, 100=auto-bottom
+    const range = h - topMin - contentH - basePad;
+    contentTop = topMin + (cPos / 100) * Math.max(range, 0);
+  }
+
+  return {
+    cat, basePad, logoSize, headlineSize, bodySize, ctaSize, ctaPadV, ctaPadH,
+    tagSize, bodyMaxW, contentAlign, contentTop, contentBottom: basePad,
+    logoTopPad, spacing: Math.round(24 * baseUnit),
+    bodySpacing: Math.round(40 * baseUnit),
+    cardPad: Math.round(52 * baseUnit * padMul),
+    cardMargin: Math.round(56 * baseUnit * padMul),
+    cardRadius: Math.round(24 * baseUnit),
+  };
+}
+
+/* ==============================
+   BRAND / TEMPLATE / BG PICKERS
+   ============================== */
+function pickBrand(b) {
+  saveGfxState();
+  brand = b;
+  const br = BRANDS[b];
+  document.documentElement.style.setProperty('--brand-primary', br.primary);
+  document.querySelectorAll('.brand-btn').forEach(el => {
+    el.classList.toggle('on', el.dataset.brand === b);
+  });
+  document.getElementById('suggestions').classList.remove('show');
+  loadGfxState();
+  render();
+}
+
+function pickTemplate(t) {
+  template = t;
+  document.querySelectorAll('.tmpl-btn').forEach(el => el.classList.toggle('on', el.dataset.tmpl === t));
+  render();
+}
+
+function pickBgMode(mode) {
+  bgMode = mode;
+  document.querySelectorAll('.bg-tab').forEach(el => el.classList.toggle('on', el.dataset.bg === mode));
+  document.querySelectorAll('.bg-panel').forEach(el => el.classList.remove('show'));
+  document.getElementById('bg-' + mode).classList.add('show');
+  document.getElementById('overlay-ctrl').style.display =
+    (mode !== 'gradient' && bgImageUrl) ? 'block' : 'none';
+  render();
+}
+
+/* ==============================
+   LAYOUT SLIDERS
+   ============================== */
+function updateSlider(which) {
+  if (which === 'textScale') {
+    textScale = parseInt(document.getElementById('slider-text-scale').value);
+    document.getElementById('val-text-scale').textContent = textScale + '%';
+  } else if (which === 'contentPos') {
+    contentPos = parseInt(document.getElementById('slider-content-pos').value);
+    const labels = ['Top', 'Upper', 'Center', 'Lower', 'Bottom'];
+    const idx = Math.round(contentPos / 25);
+    document.getElementById('val-content-pos').textContent = labels[idx];
+  } else if (which === 'padding') {
+    padding = parseInt(document.getElementById('slider-padding').value);
+    const pVal = padding <= 70 ? 'Tight' : padding >= 130 ? 'Spacious' : 'Normal';
+    document.getElementById('val-padding').textContent = pVal;
+  }
+  render();
+}
+
+/* ==============================
+   UPLOAD
+   ============================== */
+const zone = document.getElementById('upload-zone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+zone.addEventListener('drop', e => {
+  e.preventDefault(); zone.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]);
+});
+
+function handleUpload(e) {
+  if (e.target.files[0]) processFile(e.target.files[0]);
+}
+
+function processFile(file) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    bgImageUrl = ev.target.result;
+    document.getElementById('upload-thumb').src = bgImageUrl;
+    document.getElementById('upload-preview').style.display = 'block';
+    document.getElementById('upload-zone').style.display = 'none';
+    document.getElementById('overlay-ctrl').style.display = 'block';
+    render();
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeUpload() {
+  bgImageUrl = null;
+  document.getElementById('upload-preview').style.display = 'none';
+  document.getElementById('upload-zone').style.display = 'block';
+  document.getElementById('file-input').value = '';
+  if (bgMode === 'upload') document.getElementById('overlay-ctrl').style.display = 'none';
+  render();
+}
+
+/* ==============================
+   GRAPHIC ELEMENTS
+   ============================== */
+function loadGfxState() {
+  const saved = JSON.parse(localStorage.getItem('gfx_' + brand) || '{}');
+  gfxState = { frame: false, stripe: false, opacity: 100, ...saved };
+  document.querySelectorAll('.gfx-btn').forEach(btn => {
+    const key = btn.id.replace('gfx-', '');
+    btn.classList.toggle('on', !!gfxState[key]);
+  });
+  document.getElementById('gfx-opacity').value = gfxState.opacity;
+  document.getElementById('gfx-opacity-val').textContent = gfxState.opacity + '%';
+}
+
+function saveGfxState() {
+  localStorage.setItem('gfx_' + brand, JSON.stringify(gfxState));
+}
+
+function toggleGfx(key) {
+  gfxState[key] = !gfxState[key];
+  document.getElementById('gfx-' + key).classList.toggle('on', gfxState[key]);
+  saveGfxState();
+  render();
+}
+
+function updateGfxOpacity() {
+  gfxState.opacity = parseInt(document.getElementById('gfx-opacity').value);
+  document.getElementById('gfx-opacity-val').textContent = gfxState.opacity + '%';
+  saveGfxState();
+  render();
+}
+
+function gfxHtml(br, w, h, gs) {
+  const o = gs.opacity / 100;
+  const c = br.primary;
+  const baseUnit = Math.min(w, h) / 1080;
+  let html = '';
+  if (gs.frame) {
+    const inset = Math.round(24 * baseUnit);
+    html += `<div style="position:absolute;inset:${inset}px;border:${Math.round(4 * baseUnit)}px solid ${c};opacity:${o};pointer-events:none;z-index:2;"></div>`;
+  }
+  if (gs.stripe) {
+    html += `<div style="position:absolute;top:0;left:0;width:${Math.round(12 * baseUnit)}px;height:100%;background:${c};opacity:${o};z-index:2;"></div>`;
+  }
+  return html;
+}
+
+/* ==============================
+   AI GENERATE
+   ============================== */
+function generateAI() {
+  const prompt = document.getElementById('ai-prompt').value.trim();
+  if (!prompt) { document.getElementById('ai-prompt').focus(); return; }
+
+  const btn = document.getElementById('ai-gen-btn');
+  btn.disabled = true;
+  btn.textContent = 'Generating...';
+
+  const p = PLATFORMS[platform];
+  const url = 'https://image.pollinations.ai/prompt/' +
+    encodeURIComponent(prompt + ', professional photography, high quality') +
+    `?width=${p.w}&height=${p.h}&nologo=true&seed=` + Math.floor(Math.random() * 999999);
+
+  fetch(url)
+  .then(res => {
+    if (!res.ok) throw new Error('API error: ' + res.status);
+    return res.blob();
+  })
+  .then(blob => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      bgImageUrl = ev.target.result;
+      document.getElementById('overlay-ctrl').style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Generate';
+      render();
+    };
+    reader.readAsDataURL(blob);
+  })
+  .catch(err => {
+    console.error(err);
+    btn.disabled = false;
+    btn.textContent = 'Generate';
+    alert('Generation failed: ' + err.message);
+  });
+}
+
+/* ==============================
+   OVERLAY
+   ============================== */
+function updateOverlay() {
+  overlayPct = parseInt(document.getElementById('overlay-slider').value);
+  document.getElementById('overlay-val').textContent = overlayPct + '%';
+  render();
+}
+
+/* ==============================
+   STATE-DRIVEN RENDER
+   ============================== */
+function renderCanvas(element, state) {
+  const br = BRANDS[state.brand];
+  const p = PLATFORMS[state.platform];
+  const w = p.w, h = p.h;
+  const hText = state.headline || 'Headline';
+  const bText = state.body || 'Body text';
+  const cText = state.cta || 'CTA';
+  const m = getTemplateMetrics(w, h, state.textScale, state.contentPos, state.padding);
+
+  element.style.setProperty('--brand-primary', br.primary);
+  element.style.setProperty('--brand-dark', br.dark);
+  element.style.setProperty('--brand-light', br.light);
+
+  const hasImage = state.bgMode !== 'gradient' && state.bgImageUrl;
+  const bgStyle = hasImage
+    ? `background-image:url('${state.bgImageUrl}');background-size:cover;background-position:center;`
+    : '';
+  const gradientBg = `background:linear-gradient(135deg, ${br.primary}, ${br.dark});`;
+  const overlayStyle = hasImage
+    ? `background:rgba(0,0,0,${state.overlayPct / 100});`
+    : '';
+
+  const gfx = gfxHtml(br, w, h, state.gfxState);
+
+  // Content positioning
+  const useBottom = state.contentPos >= 100;
+  const contentPosStyle = useBottom
+    ? `position:absolute;bottom:${m.basePad}px;left:${m.basePad}px;right:${m.basePad}px;`
+    : `position:absolute;top:${m.contentTop}px;left:${m.basePad}px;right:${m.basePad}px;`;
+
+  if (state.template === 'bold') {
+    element.style.cssText += (hasImage ? '' : gradientBg);
+    const decoSize1 = Math.round(480 * Math.min(w, h) / 1080);
+    const decoSize2 = Math.round(560 * Math.min(w, h) / 1080);
+    element.innerHTML = `
+      ${hasImage ? `<div style="position:absolute;top:0;left:0;width:100%;height:100%;${bgStyle}"></div>` : ''}
+      <div style="position:absolute;top:0;left:0;width:100%;height:100%;${overlayStyle}"></div>
+      <div style="position:absolute;top:-${Math.round(decoSize1*0.21)}px;right:-${Math.round(decoSize1*0.21)}px;width:${decoSize1}px;height:${decoSize1}px;border-radius:50%;background:rgba(255,255,255,0.04);"></div>
+      <div style="position:absolute;bottom:-${Math.round(decoSize2*0.29)}px;left:-${Math.round(decoSize2*0.11)}px;width:${decoSize2}px;height:${decoSize2}px;border-radius:50%;background:rgba(255,255,255,0.03);"></div>
+      ${gfx}
+      <div style="position:absolute;top:${m.logoTopPad}px;left:${m.basePad}px;font-size:${m.logoSize}px;font-weight:800;color:#fff;letter-spacing:-0.5px;opacity:0.9;">${esc(br.name)}</div>
+      <div style="${contentPosStyle}">
+        <div style="color:#fff;font-size:${m.headlineSize}px;font-weight:800;line-height:1.05;margin-bottom:${m.spacing}px;letter-spacing:-${Math.max(1, Math.round(m.headlineSize * 0.04))}px;">${esc(hText)}</div>
+        <div style="color:rgba(255,255,255,0.7);font-size:${m.bodySize}px;line-height:1.5;margin-bottom:${m.bodySpacing}px;max-width:${m.bodyMaxW}px;font-family:'Inter',sans-serif;font-weight:400;">${esc(bText)}</div>
+        <div style="display:inline-block;background:#fff;color:${br.primary};padding:${m.ctaPadV}px ${m.ctaPadH}px;border-radius:60px;font-size:${m.ctaSize}px;font-weight:700;">${esc(cText)} &rarr;</div>
+      </div>`;
+  }
+  else if (state.template === 'editorial') {
+    element.style.cssText += (hasImage ? '' : gradientBg);
+    element.innerHTML = `
+      ${hasImage ? `<div style="position:absolute;top:0;left:0;width:100%;height:100%;${bgStyle}"></div>` : ''}
+      <div style="position:absolute;top:0;left:0;width:100%;height:100%;${hasImage ? overlayStyle : ''}"></div>
+      <div style="position:absolute;bottom:0;left:0;right:0;height:70%;background:linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.4) 50%, transparent 100%);"></div>
+      ${gfx}
+      <div style="position:absolute;top:${m.logoTopPad}px;left:${m.basePad}px;font-size:${m.logoSize}px;font-weight:800;color:#fff;letter-spacing:-0.5px;text-shadow:0 2px 8px rgba(0,0,0,0.3);">${esc(br.name)}</div>
+      <div style="${contentPosStyle}">
+        <div style="display:inline-block;background:${br.primary};color:#fff;padding:${Math.round(m.tagSize*0.4)}px ${Math.round(m.tagSize*1.07)}px;border-radius:20px;font-size:${m.tagSize}px;font-weight:700;margin-bottom:${Math.round(m.spacing*0.83)}px;text-transform:uppercase;letter-spacing:1px;">${esc(br.display)}</div>
+        <div style="color:#fff;font-size:${Math.round(m.headlineSize * 0.86)}px;font-weight:800;line-height:1.06;margin-bottom:${Math.round(m.spacing*0.83)}px;letter-spacing:-${Math.max(1, Math.round(m.headlineSize * 0.034))}px;text-shadow:0 2px 12px rgba(0,0,0,0.3);">${esc(hText)}</div>
+        <div style="color:rgba(255,255,255,0.75);font-size:${Math.round(m.bodySize * 0.92)}px;line-height:1.5;max-width:${m.bodyMaxW}px;font-family:'Inter',sans-serif;font-weight:400;">${esc(bText)}</div>
+      </div>`;
+  }
+  else if (state.template === 'card') {
+    element.style.cssText += (hasImage ? '' : `background:${br.light};`);
+    // Card position: use contentPos to shift the card vertically
+    const cardTop = useBottom ? null : m.contentTop;
+    const cardPosStyle = cardTop !== null
+      ? `position:absolute;top:${cardTop}px;left:${m.cardMargin}px;right:${m.cardMargin}px;`
+      : `position:absolute;bottom:${m.cardMargin}px;left:${m.cardMargin}px;right:${m.cardMargin}px;`;
+
+    element.innerHTML = `
+      ${hasImage ? `<div style="position:absolute;top:0;left:0;width:100%;height:100%;${bgStyle}"></div>` : ''}
+      ${hasImage ? `<div style="position:absolute;top:0;left:0;width:100%;height:100%;${overlayStyle}"></div>` : ''}
+      ${gfx}
+      <div style="${cardPosStyle}background:#fff;border-radius:${m.cardRadius}px;padding:${m.cardPad}px;border:1px solid rgba(0,0,0,0.06);">
+        <div style="font-size:${Math.round(m.logoSize * 0.82)}px;font-weight:800;color:${br.primary};letter-spacing:-0.5px;margin-bottom:${m.spacing}px;">${esc(br.name)}</div>
+        <div style="color:#1a1a2e;font-size:${Math.round(m.headlineSize * 0.7)}px;font-weight:800;line-height:1.08;letter-spacing:-${Math.max(1, Math.round(m.headlineSize * 0.027))}px;margin-bottom:${Math.round(m.spacing * 0.67)}px;">${esc(hText)}</div>
+        <div style="color:#777;font-size:${Math.round(m.bodySize * 0.85)}px;line-height:1.5;font-family:'Inter',sans-serif;font-weight:400;margin-bottom:${m.spacing}px;">${esc(bText)}</div>
+        <div style="display:inline-block;background:${br.primary};color:#fff;padding:${Math.round(m.ctaPadV*0.88)}px ${Math.round(m.ctaPadH*0.91)}px;border-radius:60px;font-size:${Math.round(m.ctaSize*0.91)}px;font-weight:700;">${esc(cText)} &rarr;</div>
+      </div>`;
+  }
+}
+
+function render() {
+  const cv = document.getElementById('canvas');
+  const p = PLATFORMS[platform];
+  const state = getCurrentState();
+
+  // Set canvas base styles (size handled by updateCanvasSize)
+  const scale = getPreviewScale(p.w, p.h);
+  cv.style.cssText = `width:${p.w}px;height:${p.h}px;transform:scale(${scale});transform-origin:top left;position:relative;overflow:hidden;font-family:'Onest','Inter',sans-serif;`;
+
+  renderCanvas(cv, state);
+  updateSaveButtonState();
+}
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+/* ==============================
+   SUGGEST COPY
+   ============================== */
+function suggest() {
+  const box = document.getElementById('suggestions');
+  box.innerHTML = BRANDS[brand].suggestions.map((s, i) => `
+    <div class="sug-item" onclick="applySug(${i})">
+      <strong>${esc(s.h)}</strong><br><span style="color:#666">${esc(s.b)}</span>
+    </div>`).join('');
+  box.classList.add('show');
+}
+function applySug(i) {
+  const s = BRANDS[brand].suggestions[i];
+  document.getElementById('inp-headline').value = s.h;
+  document.getElementById('inp-body').value = s.b;
+  document.getElementById('suggestions').classList.remove('show');
+  render();
+}
+
+/* ==============================
+   SAVE BUTTON STATE
+   ============================== */
+function updateSaveButtonState() {
+  const h = document.getElementById('inp-headline').value.trim();
+  const b = document.getElementById('inp-body').value.trim();
+  document.getElementById('save-btn').disabled = (!h && !b);
+}
+
+/* ==============================
+   TRAY: SAVE
+   ============================== */
+function saveToTray() {
+  const state = getCurrentState();
+  if (!state.headline.trim() && !state.body.trim()) return;
+
+  // Check if same platform already in tray
+  const existing = tray.find(t => t.snapshot.platform === state.platform);
+  if (existing && existing.id !== editingTrayId) {
+    if (!confirm(`A ${PLATFORMS[state.platform].label} design is already in the tray. Replace it?`)) return;
+    tray = tray.filter(t => t.id !== existing.id);
+  }
+
+  // If editing, replace that entry
+  if (editingTrayId) {
+    tray = tray.filter(t => t.id !== editingTrayId);
+    editingTrayId = null;
+  }
+
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const entry = { id, snapshot: state, thumbnailDataUrl: null };
+  tray.push(entry);
+
+  // Generate thumbnail asynchronously
+  generateThumbnail(entry).then(() => renderTray());
+
+  renderTray();
+  updatePlatformChecks();
+}
+
+async function generateThumbnail(entry) {
+  const p = PLATFORMS[entry.snapshot.platform];
+  const thumbScale = 270 / Math.max(p.w, p.h);
+  const thumbW = Math.round(p.w * thumbScale);
+  const thumbH = Math.round(p.h * thumbScale);
+
+  const tmp = document.createElement('div');
+  tmp.style.cssText = `position:fixed;top:-99999px;left:-99999px;width:${p.w}px;height:${p.h}px;overflow:hidden;z-index:-9999;pointer-events:none;font-family:'Onest','Inter',sans-serif;`;
+  document.body.appendChild(tmp);
+
+  renderCanvas(tmp, entry.snapshot);
+
+  try {
+    const canvas = await html2canvas(tmp, {
+      width: p.w, height: p.h, scale: thumbScale,
+      useCORS: true, allowTaint: false, backgroundColor: null,
+    });
+    entry.thumbnailDataUrl = canvas.toDataURL('image/png');
+  } catch (e) {
+    console.error('Thumbnail generation failed:', e);
+  }
+
+  document.body.removeChild(tmp);
+}
+
+/* ==============================
+   TRAY: RENDER
+   ============================== */
+function renderTray() {
+  const trayEl = document.getElementById('tray');
+  const emptyEl = document.getElementById('tray-empty');
+
+  if (tray.length === 0) {
+    trayEl.innerHTML = '<div class="tray-empty">Save designs to build your collection</div>';
+    return;
+  }
+
+  let html = '';
+  tray.forEach(entry => {
+    const p = PLATFORMS[entry.snapshot.platform];
+    const ratio = p.w / p.h;
+    const thumbW = 80;
+    const thumbH = Math.round(thumbW / ratio);
+    const isActive = editingTrayId === entry.id;
+    const thumbSrc = entry.thumbnailDataUrl || '';
+    const thumbBg = thumbSrc ? `background-image:url('${thumbSrc}');background-size:cover;background-position:center;` : 'background:#1a1a22;';
+
+    html += `
+      <div class="tray-item${isActive ? ' active' : ''}" onclick="loadFromTray('${entry.id}')">
+        <div class="tray-thumb" style="width:${thumbW}px;height:${thumbH}px;${thumbBg}"></div>
+        <div class="tray-item-label">${p.label}</div>
+        <div class="tray-delete" onclick="event.stopPropagation();deleteFromTray('${entry.id}')">&times;</div>
+      </div>`;
+  });
+
+  html += `<button class="tray-review-btn" onclick="openReview()">Review All &rarr;</button>`;
+  trayEl.innerHTML = html;
+}
+
+/* ==============================
+   TRAY: DELETE
+   ============================== */
+function deleteFromTray(id) {
+  if (!confirm('Remove this design from the tray?')) return;
+  tray = tray.filter(t => t.id !== id);
+  if (editingTrayId === id) editingTrayId = null;
+  renderTray();
+  updatePlatformChecks();
+}
+
+/* ==============================
+   TRAY: RELOAD FOR EDITING
+   ============================== */
+function loadFromTray(id) {
+  const entry = tray.find(t => t.id === id);
+  if (!entry) return;
+
+  const s = entry.snapshot;
+  editingTrayId = id;
+
+  // Restore platform
+  platform = s.platform;
+  document.querySelectorAll('.platform-btn').forEach(el => el.classList.toggle('on', el.dataset.plat === platform));
+  updateCanvasSize();
+
+  // Restore brand
+  brand = s.brand;
+  document.documentElement.style.setProperty('--brand-primary', BRANDS[brand].primary);
+  document.querySelectorAll('.brand-btn').forEach(el => el.classList.toggle('on', el.dataset.brand === brand));
+
+  // Restore template
+  template = s.template;
+  document.querySelectorAll('.tmpl-btn').forEach(el => el.classList.toggle('on', el.dataset.tmpl === template));
+
+  // Restore bg
+  bgMode = s.bgMode;
+  bgImageUrl = s.bgImageUrl;
+  overlayPct = s.overlayPct;
+  document.querySelectorAll('.bg-tab').forEach(el => el.classList.toggle('on', el.dataset.bg === bgMode));
+  document.querySelectorAll('.bg-panel').forEach(el => el.classList.remove('show'));
+  document.getElementById('bg-' + bgMode).classList.add('show');
+  document.getElementById('overlay-slider').value = overlayPct;
+  document.getElementById('overlay-val').textContent = overlayPct + '%';
+  document.getElementById('overlay-ctrl').style.display =
+    (bgMode !== 'gradient' && bgImageUrl) ? 'block' : 'none';
+  if (bgImageUrl && bgMode === 'upload') {
+    document.getElementById('upload-thumb').src = bgImageUrl;
+    document.getElementById('upload-preview').style.display = 'block';
+    document.getElementById('upload-zone').style.display = 'none';
+  }
+
+  // Restore gfx
+  gfxState = { ...s.gfxState };
+  document.querySelectorAll('.gfx-btn').forEach(btn => {
+    const key = btn.id.replace('gfx-', '');
+    btn.classList.toggle('on', !!gfxState[key]);
+  });
+  document.getElementById('gfx-opacity').value = gfxState.opacity;
+  document.getElementById('gfx-opacity-val').textContent = gfxState.opacity + '%';
+
+  // Restore text
+  document.getElementById('inp-headline').value = s.headline;
+  document.getElementById('inp-body').value = s.body;
+  document.getElementById('inp-cta').value = s.cta;
+
+  // Restore layout sliders
+  textScale = s.textScale;
+  contentPos = s.contentPos;
+  padding = s.padding;
+  document.getElementById('slider-text-scale').value = textScale;
+  document.getElementById('val-text-scale').textContent = textScale + '%';
+  document.getElementById('slider-content-pos').value = contentPos;
+  const posLabels = ['Top', 'Upper', 'Center', 'Lower', 'Bottom'];
+  document.getElementById('val-content-pos').textContent = posLabels[Math.round(contentPos / 25)];
+  document.getElementById('slider-padding').value = padding;
+  const pVal = padding <= 70 ? 'Tight' : padding >= 130 ? 'Spacious' : 'Normal';
+  document.getElementById('val-padding').textContent = pVal;
+
+  render();
+  renderTray();
+}
+
+/* ==============================
+   REVIEW MODAL
+   ============================== */
+function openReview() {
+  if (tray.length === 0) return;
+  const grid = document.getElementById('modal-grid');
+  grid.innerHTML = tray.map(entry => {
+    const p = PLATFORMS[entry.snapshot.platform];
+    const thumbSrc = entry.thumbnailDataUrl || '';
+    return `
+      <div class="modal-card">
+        ${thumbSrc ? `<img class="modal-card-img" src="${thumbSrc}" style="aspect-ratio:${p.w}/${p.h};">` : `<div style="aspect-ratio:${p.w}/${p.h};background:#1a1a22;"></div>`}
+        <div class="modal-card-info">
+          <div>
+            <div class="modal-card-label">${p.label}</div>
+            <div class="modal-card-dim">${p.w}&times;${p.h}</div>
+          </div>
+          <div class="modal-card-actions">
+            <button class="modal-card-btn" onclick="downloadOne('${entry.id}')">&#11015; DL</button>
+            <button class="modal-card-btn danger" onclick="removeFromReview('${entry.id}')">&#128465;</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('modal-status').textContent = `${tray.length} design${tray.length > 1 ? 's' : ''} ready`;
+  document.getElementById('review-modal').classList.add('show');
+}
+
+function closeReview() {
+  document.getElementById('review-modal').classList.remove('show');
+}
+
+function removeFromReview(id) {
+  if (!confirm('Remove this design?')) return;
+  tray = tray.filter(t => t.id !== id);
+  if (editingTrayId === id) editingTrayId = null;
+  renderTray();
+  updatePlatformChecks();
+  if (tray.length === 0) {
+    closeReview();
+  } else {
+    openReview(); // refresh
+  }
+}
+
+/* ==============================
+   SINGLE DOWNLOAD
+   ============================== */
+function downloadSingle() {
+  const state = getCurrentState();
+  const p = PLATFORMS[state.platform];
+  const btn = document.getElementById('dl-btn');
+  btn.textContent = 'Exporting...';
+  btn.style.opacity = '0.6';
+
+  buildFullCanvas(state).then(canvas => {
+    const a = document.createElement('a');
+    a.download = `${BRANDS[state.brand].name}-${state.platform.replace('_','-')}-${p.w}x${p.h}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+    btn.textContent = '\u2B07 Download';
+    btn.style.opacity = '1';
+  }).catch(err => {
+    console.error(err);
+    btn.textContent = '\u2B07 Download';
+    btn.style.opacity = '1';
+    alert('Export failed \u2014 try again.');
+  });
+}
+
+function downloadOne(id) {
+  const entry = tray.find(t => t.id === id);
+  if (!entry) return;
+  const p = PLATFORMS[entry.snapshot.platform];
+  buildFullCanvas(entry.snapshot).then(canvas => {
+    const a = document.createElement('a');
+    a.download = `${BRANDS[entry.snapshot.brand].name}-${entry.snapshot.platform.replace('_','-')}-${p.w}x${p.h}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+}
+
+/* ==============================
+   BUILD FULL-RES CANVAS
+   ============================== */
+function buildFullCanvas(state) {
+  const p = PLATFORMS[state.platform];
+  const tmp = document.createElement('div');
+  tmp.style.cssText = `position:fixed;top:-99999px;left:-99999px;width:${p.w}px;height:${p.h}px;overflow:hidden;z-index:-9999;pointer-events:none;font-family:'Onest','Inter',sans-serif;`;
+  document.body.appendChild(tmp);
+
+  renderCanvas(tmp, state);
+
+  return html2canvas(tmp, {
+    width: p.w, height: p.h, scale: 1,
+    useCORS: true, allowTaint: false, backgroundColor: null,
+  }).then(canvas => {
+    document.body.removeChild(tmp);
+    return canvas;
+  }).catch(err => {
+    document.body.removeChild(tmp);
+    throw err;
+  });
+}
+
+/* ==============================
+   ZIP DOWNLOAD
+   ============================== */
+async function downloadAllZip() {
+  const btn = document.getElementById('modal-zip-btn');
+  const status = document.getElementById('modal-status');
+  btn.disabled = true;
+  const zip = new JSZip();
+
+  for (let i = 0; i < tray.length; i++) {
+    const entry = tray[i];
+    const p = PLATFORMS[entry.snapshot.platform];
+    status.textContent = `Exporting ${i + 1}/${tray.length}...`;
+
+    const canvas = await buildFullCanvas(entry.snapshot);
+    const dataUrl = canvas.toDataURL('image/png');
+    const base64 = dataUrl.split(',')[1];
+    const fileName = `${BRANDS[entry.snapshot.brand].name}-${entry.snapshot.platform.replace('_','-')}-${p.w}x${p.h}.png`;
+    zip.file(fileName, base64, { base64: true });
+  }
+
+  status.textContent = 'Creating ZIP...';
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  const date = new Date().toISOString().slice(0, 10);
+  a.download = `via-social-pack-${date}.zip`;
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  URL.revokeObjectURL(a.href);
+
+  status.textContent = `${tray.length} design${tray.length > 1 ? 's' : ''} exported!`;
+  btn.disabled = false;
+}
+
+/* ==============================
+   KEYBOARD SHORTCUT
+   ============================== */
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+    e.preventDefault();
+    saveToTray();
+  }
+  if (e.key === 'Escape') {
+    closeReview();
+  }
+});
+
+/* ==============================
+   INIT
+   ============================== */
+document.documentElement.style.setProperty('--brand-primary', BRANDS.via.primary);
+buildPlatformPicker();
+updateCanvasSize();
+loadGfxState();
+render();
+renderTray();
+</script>
+</body>
+</html>
